@@ -6,12 +6,16 @@ import tailwindcss from "@tailwindcss/vite";
 import { readdirSync, readFileSync } from "node:fs";
 import { loadEnv } from "vite";
 
-const { SITE_URL = "https://grimorio-astro.pages.dev" } = loadEnv(
+const { SITE_URL } = loadEnv(
   process.env.NODE_ENV ?? "production",
   process.cwd(),
   "SITE_URL",
 );
-const site = new URL(SITE_URL);
+// Prefer an explicit SITE_URL, then the host's build-time URL (Netlify sets
+// URL), so a deploy produces correct canonical links without extra setup.
+const site = new URL(
+  SITE_URL || process.env.URL || "",
+);
 if (
   !["http:", "https:"].includes(site.protocol) ||
   site.pathname !== "/" ||

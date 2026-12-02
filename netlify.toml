@@ -1,0 +1,9 @@
+[build]
+  # Run the same checks as CI, then Astro's static build.
+  command = "pnpm build"
+  publish = "dist"
+
+[build.environment]
+  # Keep in sync with .node-version and package.json engines. Netlify reads the
+  # pnpm version from package.json's packageManager field via Corepack.
+  NODE_VERSION = "24"

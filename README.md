@@ -147,7 +147,16 @@ The site is fully static — any host that serves a folder works (Cloudflare Pag
 
 4. Add `SITE_URL=https://yourdomain.com` under **Settings → Environment variables**, then add your domain under **Custom domains**.
 
-Cloudflare reads the Node version from `.node-version` and pnpm from `package.json`. Every push to `main` ships a new version.
+Cloudflare reads the Node version from `.node-version` and pnpm from `package.json`. Every push to `master` ships a new version.
+
+### Netlify
+
+1. Push the repo to GitHub.
+2. In Netlify: **Add new site → Import an existing project** and pick the repo.
+3. Build settings come from the committed `netlify.toml` (`pnpm build`, publish `dist`, Node 24, pnpm 10.33.0), so the defaults Netlify detects do not need to be changed.
+4. Production builds fall back to Netlify's `URL` environment variable for `SITE_URL`. Set `SITE_URL=https://yourdomain.com` under **Site configuration → Environment variables** if you use a custom domain, then add the domain under **Domain management**.
+
+Netlify reads the Node version from `.node-version` / `netlify.toml` and the pnpm version from `packageManager` in `package.json`. Every push to `master` ships a new version.
 
 ## Credits
 

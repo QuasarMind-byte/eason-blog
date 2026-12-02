@@ -202,7 +202,8 @@ const heading = entry?.data.title || t("announcement.title");
       border: 1px solid var(--line);
       border-top: 3px solid var(--accent);
       border-radius: 0 0 var(--radius) var(--radius);
-      background: var(--card);
+      /* Gray-white card on mobile; follows the theme in dark mode. */
+      background: var(--bg);
       box-shadow: var(--shadow-lg);
     }
   }

@@ -314,7 +314,7 @@ a.chip:hover {
 }
 .back-top {
   position: fixed;
-  bottom: 60px;
+  bottom: 67px;
   right: 22px;
   z-index: 25;
   width: 40px;
@@ -504,7 +504,7 @@ a.chip:hover {
     text-align: center;
   }
   .back-top {
-    bottom: 50px;
+    bottom: 70px;
     right: 12px;
   }
 }

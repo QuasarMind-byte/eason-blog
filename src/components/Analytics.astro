@@ -1,0 +1,40 @@
+---
+import settings from "../site.config.json" with { type: "json" };
+// Configure analytics in src/site.config.json. Nothing is loaded while the
+// provider is "none" or the credentials are empty.
+const { provider, umami, googleAnalytics } = settings.analytics;
+const umamiEnabled =
+  provider === "umami" && Boolean(umami.src && umami.websiteId);
+const gaEnabled =
+  provider === "googleAnalytics" && Boolean(googleAnalytics.measurementId);
+---
+
+{
+  umamiEnabled && (
+    <script
+      is:inline
+      async
+      src={umami.src}
+      data-website-id={umami.websiteId}
+    />
+  )
+}
+{
+  gaEnabled && (
+    <>
+      <script
+        is:inline
+        async
+        src={`https://www.googletagmanager.com/gtag/js?id=${googleAnalytics.measurementId}`}
+      />
+      <script is:inline define:vars={{ id: googleAnalytics.measurementId }}>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() {
+          window.dataLayer.push(arguments);
+        }
+        gtag("js", new Date());
+        gtag("config", id);
+      </script>
+    </>
+  )
+}

@@ -1,6 +1,7 @@
 ---
 import { getLanguage, languagePaths } from "../../i18n";
 import BlogLayout from "../../layouts/BlogLayout.astro";
+import HomeCarousel from "../../components/home/HomeCarousel.vue";
 import PostFeed from "../../components/posts/PostFeed.vue";
 import PostListFallback from "../../components/posts/PostListFallback.astro";
 import { getPosts, summarize } from "../../lib/posts";
@@ -10,6 +11,7 @@ const posts = (await getPosts(lang)).map(summarize);
 ---
 
 <BlogLayout home pageType="CollectionPage">
+  <HomeCarousel posts={posts} lang={lang} client:load />
   <PostFeed posts={posts} lang={lang} client:load />
   <PostListFallback posts={posts} />
 </BlogLayout>

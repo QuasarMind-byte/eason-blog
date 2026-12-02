@@ -10,6 +10,8 @@ import {
 import { render } from "astro:content";
 import BaseLayout from "../../../layouts/BaseLayout.astro";
 import PersonalCard from "../../../components/home/PersonalCard.vue";
+import Comments from "../../../components/posts/Comments.astro";
+import TocTree from "../../../components/posts/TocTree.astro";
 import { countWords, getPosts, summarize, getPostId } from "../../../lib/posts";
 import { categoryLabel } from "../../../data/post-options";
 import { getPersonalInfo } from "../../../config";
@@ -39,9 +41,50 @@ const postsPath = localizePath(lang, "/posts/");
 const { Content, headings } = await render(post);
 const posts = (await getPosts(lang)).map(summarize);
 const summary = summarize(post);
-const index = posts.findIndex((item) => item.id === getPostId(post));
+const index = posts.findIndex((item) => item.id === summary.id);
 const newer = posts[index - 1];
 const older = posts[index + 1];
+// Rank other posts by shared tags (3 points) and category (2 points),
+// falling back to the latest posts when nothing is related.
+const ranked = posts
+  .filter((item) => item.id !== summary.id)
+  .map((item) => ({
+    post: item,
+    score:
+      item.tags.filter((tag) => summary.tags.includes(tag)).length * 3 +
+      (item.category === summary.category ? 2 : 0),
+  }))
+  .sort(
+    (a, b) =>
+      b.score - a.score || b.post.date.localeCompare(a.post.date),
+  );
+const related = (ranked.some((item) => item.score > 0)
+  ? ranked.filter((item) => item.score > 0)
+  : ranked
+)
+  .slice(0, 3)
+  .map((item) => item.post);
+// Heading tree: "#" is the top level, "##" nests under it and "###" nests
+// under "##". Deeper headings are skipped so the tree stays shallow.
+type TocHeading = (typeof headings)[number];
+type TocNode = { heading: TocHeading; children: TocNode[] };
+const tocGroups: TocNode[] = [];
+const tocStack: TocNode[] = [];
+for (const heading of headings.filter((item) => item.depth <= 3)) {
+  const node: TocNode = { heading, children: [] };
+  while (
+    tocStack.length &&
+    tocStack[tocStack.length - 1].heading.depth >= heading.depth
+  ) {
+    tocStack.pop();
+  }
+  if (tocStack.length) {
+    tocStack[tocStack.length - 1].children.push(node);
+  } else {
+    tocGroups.push(node);
+  }
+  tocStack.push(node);
+}
 ---
 
 <BaseLayout
@@ -60,6 +103,17 @@ const older = posts[index + 1];
 >
   <div class="reading-progress" id="reading-progress" aria-hidden="true"></div>
   <div class="shell article-layout">
+    <aside class="article-toc" aria-label={t("article.toc")}>
+      <nav class="card panel toc">
+        <h2 class="panel-title">
+          <span class="icon-[lucide--list]" aria-hidden="true"></span>
+          {t("article.toc")}
+        </h2>
+        <div class="toc-scroll">
+          <TocTree groups={tocGroups} />
+        </div>
+      </nav>
+    </aside>
     <article class="card article-detail">
       <a href={postsPath} class="text-link">
         <span class="icon-[lucide--arrow-left]" aria-hidden="true"></span>
@@ -89,17 +143,11 @@ const older = posts[index + 1];
         </div>
         <p>{post.data.description}</p>
       </header>
-      <details class="mobile-toc">
+      <details class="mobile-toc" id="mobile-toc">
         <summary>{t("article.toc")}</summary>
-        <ol>
-          {headings
-            .filter((h) => h.depth <= 3)
-            .map((h) => (
-              <li>
-                <a href={`#${h.slug}`}>{h.text}</a>
-              </li>
-            ))}
-        </ol>
+        <div class="mobile-toc-body">
+          <TocTree groups={tocGroups} />
+        </div>
       </details>
       <div class="prose" id="article-body">
         <Content />
@@ -154,27 +202,40 @@ const older = posts[index + 1];
           </a>
         )}
       </nav>
+      {related.length > 0 && (
+        <section class="related-posts" aria-label={t("article.related")}>
+          <h2 class="related-title">{t("article.related")}</h2>
+          <div class="related-grid">
+            {related.map((item) => (
+              <a class="related-card" href={`${postsPath}${item.id}/`}>
+                <span class="related-category">
+                  {categoryLabel(lang, item.category)}
+                </span>
+                <strong>{item.title}</strong>
+                <time datetime={item.date}>{formatDate(lang, item.date)}</time>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+      <Comments />
     </article>
+    <dialog
+      id="image-lightbox"
+      class="image-lightbox"
+      aria-label={t("article.enlarge")}
+    >
+      <button
+        type="button"
+        class="lightbox-close"
+        aria-label={t("article.closeImage")}
+      >
+        <span class="icon-[lucide--x]" aria-hidden="true"></span>
+      </button>
+      <img alt="" />
+    </dialog>
     <aside class="article-sidebar">
       <PersonalCard posts={posts} lang={lang} avatar={await getAvatar(64)} />
-      <nav class="card panel toc" aria-label={t("article.toc")}>
-        <h2 class="panel-title">
-          <span class="icon-[lucide--list]" aria-hidden="true"></span>
-          {t("article.toc")}
-        </h2>
-        <ol>
-          {headings
-            .filter((h) => h.depth <= 3)
-            .map((h, i) => (
-              <li class:list={{ nested: h.depth === 3 }}>
-                <a href={`#${h.slug}`} data-heading={h.slug}>
-                  <span>{String(i + 1).padStart(2, "0")}</span>
-                  {h.text}
-                </a>
-              </li>
-            ))}
-        </ol>
-      </nav>
     </aside>
   </div>
   <script>
@@ -185,6 +246,17 @@ const older = posts[index + 1];
     const tocLinks = [
       ...document.querySelectorAll<HTMLAnchorElement>("[data-heading]"),
     ];
+    const setGroupOpen = (group: Element, open: boolean) => {
+      group.classList.toggle("is-open", open);
+      const button =
+        group.querySelector<HTMLButtonElement>(".toc-group-toggle");
+      if (!button) return;
+      button.setAttribute("aria-expanded", String(open));
+      const label =
+        (open ? button.dataset.collapseLabel : button.dataset.expandLabel) ||
+        "";
+      if (label) button.setAttribute("aria-label", label);
+    };
     const update = () => {
       if (!body || !progress) return;
       const top = body.getBoundingClientRect().top + window.scrollY;
@@ -205,11 +277,27 @@ const older = posts[index + 1];
         selected
           ? link.setAttribute("aria-current", "location")
           : link.removeAttribute("aria-current");
+        if (selected) {
+          let group = link.closest(".toc-group");
+          while (group) {
+            setGroupOpen(group, true);
+            group = group.parentElement?.closest(".toc-group") ?? null;
+          }
+        }
       });
     };
     window.addEventListener("scroll", update, { passive: true });
     window.addEventListener("resize", update);
     update();
+    document
+      .querySelectorAll<HTMLButtonElement>(".toc-group-toggle")
+      .forEach((button) => {
+        button.addEventListener("click", () => {
+          const group = button.closest(".toc-group");
+          if (!group) return;
+          setGroupOpen(group, !group.classList.contains("is-open"));
+        });
+      });
     document
       .querySelector("#share-post")
       ?.addEventListener("click", async () => {
@@ -247,14 +335,55 @@ const older = posts[index + 1];
       });
       pre.append(button);
     });
+    // Click or keyboard-activate any article image to open it in a dialog.
+    const lightbox =
+      document.querySelector<HTMLDialogElement>("#image-lightbox");
+    const lightboxImage = lightbox?.querySelector("img");
+    const openLightbox = (image: HTMLImageElement) => {
+      if (!lightbox || !lightboxImage) return;
+      lightboxImage.src = image.currentSrc || image.src;
+      lightboxImage.alt = image.alt;
+      lightbox.showModal();
+    };
+    if (lightbox && lightboxImage) {
+      document
+        .querySelectorAll<HTMLImageElement>("#article-body img")
+        .forEach((image) => {
+          image.tabIndex = 0;
+          image.setAttribute("role", "button");
+          image.setAttribute(
+            "aria-label",
+            image.alt
+              ? `${t("article.enlarge")}: ${image.alt}`
+              : t("article.enlarge"),
+          );
+          image.addEventListener("click", () => openLightbox(image));
+          image.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              openLightbox(image);
+            }
+          });
+        });
+      lightbox
+        .querySelector<HTMLButtonElement>(".lightbox-close")
+        ?.addEventListener("click", () => lightbox.close());
+      lightbox.addEventListener("click", (event) => {
+        if (event.target === lightbox) lightbox.close();
+      });
+      lightbox.addEventListener("close", () => {
+        lightboxImage.removeAttribute("src");
+        lightboxImage.alt = "";
+      });
+    }
   </script>
 </BaseLayout>
 <style>
   .article-layout {
-    max-width: 1120px;
+    max-width: 1240px;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 250px;
-    gap: 28px;
+    grid-template-columns: 220px minmax(0, 1fr) 250px;
+    gap: 24px;
     align-items: start;
     padding-top: 28px;
     padding-bottom: 56px;
@@ -298,38 +427,20 @@ const older = posts[index + 1];
     gap: 16px;
     align-self: stretch;
   }
-  .toc {
+  .article-toc {
     position: sticky;
     top: 84px;
+    min-width: 0;
   }
-  .toc ol {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-  }
-  .toc li {
-    line-height: 1.45;
-  }
-  .toc a {
+  .toc {
     display: flex;
-    gap: 8px;
-    padding: 5px 0 5px 10px;
-    border-left: 2px solid transparent;
-    font-size: 14px;
-    color: var(--muted);
+    flex-direction: column;
+    max-height: calc(100vh - 104px);
   }
-  .toc a span {
-    display: none;
-  }
-  .toc a:hover {
-    color: var(--text);
-  }
-  .toc a.active {
-    color: var(--text);
-    border-left-color: var(--accent);
-  }
-  .toc .nested a {
-    padding-left: 22px;
+  .toc-scroll {
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
   }
   .reading-progress {
     position: fixed;
@@ -415,37 +526,121 @@ const older = posts[index + 1];
   .mobile-toc {
     display: none;
   }
-  @media (max-width: 900px) {
+  @media (max-width: 1100px) {
     .article-layout {
-      grid-template-columns: 1fr;
-      max-width: 800px;
+      grid-template-columns: 220px minmax(0, 1fr);
+      max-width: 980px;
     }
     .article-sidebar {
       display: none;
     }
+  }
+  @media (max-width: 900px) {
+    .article-layout {
+      grid-template-columns: minmax(0, 1fr);
+      max-width: 800px;
+    }
+    .article-toc {
+      display: none;
+    }
     .mobile-toc {
       display: block;
-      border: 1px solid var(--line);
-      padding: 12px 16px;
-      border-radius: 6px;
       margin: 24px 0;
+      padding: 12px 16px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
       font-size: 15px;
     }
     .mobile-toc summary {
       cursor: pointer;
       font-weight: 500;
     }
-    .mobile-toc ol {
-      padding-left: 18px;
-      margin: 10px 0 0;
-      color: var(--muted);
+    .mobile-toc-body {
+      margin-top: 10px;
     }
-    .mobile-toc li {
-      margin: 6px 0;
-    }
-    .mobile-toc a:hover {
-      color: var(--accent);
-    }
+  }
+  #article-body :global(img) {
+    cursor: zoom-in;
+  }
+  .related-posts {
+    margin-top: 28px;
+    padding-top: 22px;
+    border-top: 1px solid var(--line);
+  }
+  .related-title {
+    font-size: 18px;
+    font-weight: 600;
+    margin: 0 0 12px;
+  }
+  .related-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .related-card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+  }
+  .related-card:hover {
+    border-color: var(--accent);
+  }
+  .related-category {
+    font-size: 13px;
+    color: var(--accent);
+  }
+  .related-card strong {
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.45;
+  }
+  .related-card time {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .image-lightbox {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    max-width: min(1100px, 94vw);
+    max-height: 92vh;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--card);
+    overflow: hidden;
+  }
+  .image-lightbox::backdrop {
+    background: #000000cc;
+  }
+  .image-lightbox img {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: min(1100px, 94vw);
+    max-height: 92vh;
+    object-fit: contain;
+  }
+  .lightbox-close {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 1px solid #ffffff33;
+    border-radius: 50%;
+    background: #00000066;
+    color: #ffffff;
+    font-size: 18px;
+  }
+  .lightbox-close:hover {
+    background: #00000099;
   }
   @media (max-width: 760px) {
     .article-detail {
@@ -457,7 +652,8 @@ const older = posts[index + 1];
     .reading-progress {
       top: 56px;
     }
-    .adjacent-posts {
+    .adjacent-posts,
+    .related-grid {
       grid-template-columns: 1fr;
     }
   }

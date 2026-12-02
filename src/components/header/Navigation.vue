@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  languageNames,
   languages,
   localizePath,
   stripLanguage,
@@ -15,14 +16,13 @@ const headerConfig = getHeaderConfig(props.lang);
 const home = localizePath(props.lang, "/");
 // Highlight any "0" in the logo text (e.g. a name like "r0ot").
 const brandParts = headerConfig.title.split(/(0)/).filter(Boolean);
-const otherLanguage = languages.find((value) => value !== props.lang)!;
-const otherLanguageUrl = localizePath(
-  otherLanguage,
-  stripLanguage(props.pathname),
-);
+const languageBase = stripLanguage(props.pathname);
 const isDark = ref(false);
 const isAtTop = ref(true);
+const ready = ref(false);
 const menuOpen = ref(false);
+const langOpen = ref(false);
+const languageSwitch = ref<HTMLElement>();
 const active = (url: string) =>
   url === home ? props.pathname === home : props.pathname.startsWith(url);
 const handleScroll = () => {
@@ -36,23 +36,39 @@ const openSearch = () => {
   window.dispatchEvent(new Event("site:search"));
 };
 const handleKey = (event: KeyboardEvent) => {
-  if (event.key === "Escape") menuOpen.value = false;
+  if (event.key === "Escape") {
+    menuOpen.value = false;
+    langOpen.value = false;
+  }
+};
+const handleOutside = (event: PointerEvent) => {
+  if (
+    langOpen.value &&
+    languageSwitch.value &&
+    !languageSwitch.value.contains(event.target as Node)
+  ) {
+    langOpen.value = false;
+  }
 };
 onMounted(() => {
+  ready.value = true;
   isDark.value = initTheme() === "dark";
   handleScroll();
   window.addEventListener("scroll", handleScroll, { passive: true });
   window.addEventListener("keydown", handleKey);
+  document.addEventListener("pointerdown", handleOutside);
 });
 onUnmounted(() => {
   window.removeEventListener("scroll", handleScroll);
   window.removeEventListener("keydown", handleKey);
+  document.removeEventListener("pointerdown", handleOutside);
 });
 </script>
 
 <template>
   <header
     class="nav-header"
+    :data-ready="ready"
     :class="{ scrolled: !isAtTop, 'menu-open': menuOpen }"
   >
     <div class="nav-inner shell">
@@ -92,15 +108,43 @@ onUnmounted(() => {
             t("nav.search")
           }}</span>
         </button>
-        <a
-          class="icon-button language-switch"
-          :href="otherLanguageUrl"
-          :hreflang="otherLanguage"
-          :lang="otherLanguage"
-          :aria-label="`${otherLanguage.toUpperCase()} · ${t('nav.language')}`"
-          :title="t('nav.language')"
-          >{{ otherLanguage.toUpperCase() }}</a
-        >
+        <div ref="languageSwitch" class="language-switch">
+          <button
+            class="icon-button language-toggle"
+            :aria-expanded="langOpen"
+            aria-haspopup="true"
+            :aria-label="t('nav.language')"
+            :title="t('nav.language')"
+            @click="langOpen = !langOpen"
+          >
+            {{ lang.toUpperCase()
+            }}<span
+              class="icon-[lucide--chevron-down] lang-caret"
+              aria-hidden="true"
+            ></span>
+          </button>
+          <ul
+            v-if="langOpen"
+            class="language-menu"
+            role="menu"
+            :aria-label="t('nav.language')"
+          >
+            <li v-for="value in languages" :key="value" role="none">
+              <a
+                role="menuitem"
+                :href="localizePath(value, languageBase)"
+                :hreflang="value"
+                :lang="value"
+                :class="{ active: value === lang }"
+                :aria-current="value === lang ? 'true' : undefined"
+                @click="langOpen = false"
+              >
+                <span>{{ languageNames[value] }}</span>
+                <span class="language-code">{{ value.toUpperCase() }}</span>
+              </a>
+            </li>
+          </ul>
+        </div>
         <button
           class="icon-button"
           @click="toggle"
@@ -202,8 +246,51 @@ nav a.active {
   border-color: var(--line);
 }
 .language-switch {
+  position: relative;
+}
+.language-toggle {
   font-size: 13px;
   font-weight: 600;
+  gap: 1px;
+}
+.lang-caret {
+  font-size: 12px;
+}
+.language-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 50;
+  width: 168px;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: var(--shadow-lg);
+}
+.language-menu a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 5px;
+  font-size: 14px;
+  color: var(--text);
+}
+.language-menu a:hover,
+.language-menu a:focus-visible {
+  background: var(--surface);
+}
+.language-menu a.active {
+  color: var(--accent);
+}
+.language-code {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
 }
 .search-trigger {
   display: flex;

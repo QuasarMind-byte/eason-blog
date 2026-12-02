@@ -1,0 +1,203 @@
+---
+import { getLanguageFromPath, useTranslations } from "../../i18n";
+
+interface TocHeading {
+  depth: number;
+  slug: string;
+  text: string;
+}
+interface TocNode {
+  heading: TocHeading;
+  children: TocNode[];
+}
+interface Props {
+  groups: TocNode[];
+}
+const { groups } = Astro.props;
+const t = useTranslations(getLanguageFromPath(Astro.url.pathname));
+---
+
+<ol class="toc-tree">
+  {
+    groups.map((group) => (
+      <li class="toc-group toc-level-1">
+        <div class="toc-group-row">
+          <a href={`#${group.heading.slug}`} data-heading={group.heading.slug}>
+            {group.heading.text}
+          </a>
+          {group.children.length > 0 && (
+            <button
+              type="button"
+              class="toc-group-toggle"
+              aria-expanded="false"
+              aria-label={t("article.expandSection", {
+                title: group.heading.text,
+              })}
+              data-expand-label={t("article.expandSection", {
+                title: group.heading.text,
+              })}
+              data-collapse-label={t("article.collapseSection", {
+                title: group.heading.text,
+              })}
+            >
+              <span class="icon-[lucide--chevron-right]" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+        {group.children.length > 0 && (
+          <ol class="toc-children">
+            {group.children.map((child) => (
+              <li class="toc-group toc-level-2">
+                <div class="toc-group-row">
+                  <a
+                    href={`#${child.heading.slug}`}
+                    data-heading={child.heading.slug}
+                  >
+                    {child.heading.text}
+                  </a>
+                  {child.children.length > 0 && (
+                    <button
+                      type="button"
+                      class="toc-group-toggle"
+                      aria-expanded="false"
+                      aria-label={t("article.expandSection", {
+                        title: child.heading.text,
+                      })}
+                      data-expand-label={t("article.expandSection", {
+                        title: child.heading.text,
+                      })}
+                      data-collapse-label={t("article.collapseSection", {
+                        title: child.heading.text,
+                      })}
+                    >
+                      <span
+                        class="icon-[lucide--chevron-right]"
+                        aria-hidden="true"
+                      />
+                    </button>
+                  )}
+                </div>
+                {child.children.length > 0 && (
+                  <ol class="toc-children toc-children-2">
+                    {child.children.map((leaf) => (
+                      <li class="toc-leaf">
+                        <a
+                          href={`#${leaf.heading.slug}`}
+                          data-heading={leaf.heading.slug}
+                        >
+                          {leaf.heading.text}
+                        </a>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </li>
+            ))}
+          </ol>
+        )}
+      </li>
+    ))
+  }
+</ol>
+
+<style>
+  .toc-tree {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .toc-tree > .toc-group + .toc-group {
+    margin-top: 4px;
+  }
+  .toc-group-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .toc-group-row > a {
+    flex: 1;
+    min-width: 0;
+    border-left: 2px solid transparent;
+  }
+  .toc-level-1 > .toc-group-row > a {
+    padding: 5px 8px 5px 10px;
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.45;
+  }
+  .toc-level-1 > .toc-group-row > a:hover {
+    color: var(--accent);
+  }
+  .toc-level-2 > .toc-group-row > a {
+    padding: 4px 8px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.45;
+  }
+  .toc-level-2 > .toc-group-row > a:hover {
+    color: var(--text);
+  }
+  .toc-level-1 > .toc-group-row > a.active,
+  .toc-level-2 > .toc-group-row > a.active {
+    border-left-color: var(--accent);
+    color: var(--accent);
+  }
+  .toc-group-toggle {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 22px;
+    height: 26px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--muted);
+  }
+  .toc-level-2 > .toc-group-row > .toc-group-toggle {
+    height: 24px;
+  }
+  .toc-group-toggle:hover {
+    color: var(--accent);
+    background: var(--surface);
+  }
+  .toc-group-toggle > span {
+    font-size: 14px;
+    transition: transform 0.15s ease;
+  }
+  .toc-level-2 > .toc-group-row > .toc-group-toggle > span {
+    font-size: 12px;
+  }
+  .toc-group.is-open > .toc-group-row > .toc-group-toggle > span {
+    transform: rotate(90deg);
+  }
+  .toc-children {
+    display: none;
+    margin: 2px 0 6px 10px;
+    padding: 0 0 0 10px;
+    border-left: 1px solid var(--line);
+    list-style: none;
+  }
+  .toc-group.is-open > .toc-children {
+    display: block;
+  }
+  .toc-children-2 {
+    margin-left: 8px;
+  }
+  .toc-leaf > a {
+    display: block;
+    padding: 3px 8px;
+    border-left: 2px solid transparent;
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+  .toc-leaf > a:hover {
+    color: var(--text);
+  }
+  .toc-leaf > a.active {
+    border-left-color: var(--accent);
+    color: var(--accent);
+  }
+</style>

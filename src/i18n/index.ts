@@ -1,17 +1,26 @@
 import settings from "../site.config.json" with { type: "json" };
-import es from "./es.json" with { type: "json" };
+import zh from "./zh.json" with { type: "json" };
 import en from "./en.json" with { type: "json" };
+import es from "./es.json" with { type: "json" };
 
-export const languages = ["en", "es"] as const;
+export const languages = ["zh", "en", "es"] as const;
 export type Language = (typeof languages)[number];
-export type TranslationKey = keyof typeof es;
+export type TranslationKey = keyof typeof zh;
 type Dictionary = Record<TranslationKey, string>;
-export const dictionaries = { es, en } satisfies Record<Language, Dictionary>;
+export const dictionaries = { zh, en, es } satisfies Record<Language, Dictionary>;
+
+// Endonyms are used in the language switcher so every option is readable
+// regardless of the page language.
+export const languageNames: Record<Language, string> = {
+  zh: "中文",
+  en: "English",
+  es: "Español",
+};
 
 // The default language is served at the root; others live under /<lang>/.
-export const defaultLanguage: Language = "en";
-export const locales = { es: "es-ES", en: "en-US" } as const;
-export const ogLocales = { es: "es_ES", en: "en_US" } as const;
+export const defaultLanguage: Language = "zh";
+export const locales = { zh: "zh-CN", en: "en-US", es: "es-ES" } as const;
+export const ogLocales = { zh: "zh_CN", en: "en_US", es: "es_ES" } as const;
 
 export const isLanguage = (value: unknown): value is Language =>
   languages.some((language) => language === value);

@@ -18,21 +18,43 @@ const font = (weight: 400 | 600) =>
       `@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-${weight}-normal.woff`,
     ),
   );
+// CJK fallback for Chinese, Japanese, and Korean titles.
+const cjkFont = (weight: 400 | 600) =>
+  readFile(
+    require.resolve(
+      `@fontsource/noto-sans-sc/files/noto-sans-sc-chinese-simplified-${weight}-normal.woff`,
+    ),
+  );
 
 export async function loadFonts() {
-  const [regular, bold] = await Promise.all([font(400), font(600)]);
-  return { regular, bold };
+  const [regular, bold, cjkRegular, cjkBold] = await Promise.all([
+    font(400),
+    font(600),
+    cjkFont(400),
+    cjkFont(600),
+  ]);
+  return { regular, bold, cjkRegular, cjkBold };
 }
 
-let assets: Promise<{ regular: Buffer; bold: Buffer; avatar: string }>;
+let assets: Promise<{
+  regular: Buffer;
+  bold: Buffer;
+  cjkRegular: Buffer;
+  cjkBold: Buffer;
+  avatar: string;
+}>;
 function loadAssets() {
   assets ??= Promise.all([
     font(400),
     font(600),
-    sharp(resolve("src/assets/avatar.jpg")).resize(144, 144).png().toBuffer(),
-  ]).then(([regular, bold, avatar]) => ({
+    cjkFont(400),
+    cjkFont(600),
+    sharp(resolve("src/assets/avatar.png")).resize(144, 144).png().toBuffer(),
+  ]).then(([regular, bold, cjkRegular, cjkBold, avatar]) => ({
     regular,
     bold,
+    cjkRegular,
+    cjkBold,
     avatar: `data:image/png;base64,${avatar.toString("base64")}`,
   }));
   return assets;
@@ -64,7 +86,7 @@ export type OgContent = {
 
 // Social preview image shared by Open Graph, X/Twitter, and structured data.
 export async function renderOgImage(content: OgContent) {
-  const { regular, bold, avatar } = await loadAssets();
+  const { regular, bold, cjkRegular, cjkBold, avatar } = await loadAssets();
   const titleSize = content.title.length > 60 ? 54 : 64;
   // Satori sizes boxes like content-box, so subtract padding and border.
   const textWidth = OG_WIDTH - 16 - 160;
@@ -81,7 +103,7 @@ export async function renderOgImage(content: OgContent) {
       background: "#17191c",
       borderLeft: "16px solid #8daac7",
       color: "#dcdfe3",
-      fontFamily: "IBM Plex Sans",
+      fontFamily: "IBM Plex Sans, Noto Sans SC",
     },
     [
       el("div", { display: "flex", flexDirection: "column", gap: 24 }, [
@@ -152,6 +174,8 @@ export async function renderOgImage(content: OgContent) {
     fonts: [
       { name: "IBM Plex Sans", data: regular, weight: 400, style: "normal" },
       { name: "IBM Plex Sans", data: bold, weight: 600, style: "normal" },
+      { name: "Noto Sans SC", data: cjkRegular, weight: 400, style: "normal" },
+      { name: "Noto Sans SC", data: cjkBold, weight: 600, style: "normal" },
     ],
   });
   return sharp(Buffer.from(svg)).png({ compressionLevel: 9 }).toBuffer();

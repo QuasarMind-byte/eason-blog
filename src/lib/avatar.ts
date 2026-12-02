@@ -1,9 +1,9 @@
 import { getImage } from "astro:assets";
-import avatar from "../assets/avatar.jpg";
+import avatar from "../assets/avatar.png";
 
 export type Avatar = { src: string; srcset: string };
 
-// Replace src/assets/avatar.jpg to change the avatar everywhere.
+// Replace src/assets/avatar.png to change the avatar everywhere.
 export async function getAvatar(size: number): Promise<Avatar> {
   const [normal, retina] = await Promise.all(
     [1, 2].map((density) =>

@@ -1,0 +1,209 @@
+---
+import { getEntry, render } from "astro:content";
+import { getLanguageFromPath, useTranslations } from "../../i18n";
+
+interface Props {
+  // The popup variant is rendered on small screens and slides down from the
+  // top. The default variant is the card shown in the left sidebar.
+  popup?: boolean;
+}
+const { popup = false } = Astro.props;
+const lang = getLanguageFromPath(Astro.url.pathname);
+const t = useTranslations(lang);
+// One announcement per language, authored in Markdown under
+// src/content/announcements/. Set active: false to hide it.
+const entry = await getEntry("announcements", lang);
+const active = entry?.data.active ? entry : null;
+const { Content } = active ? await render(active) : { Content: null };
+const heading = entry?.data.title || t("announcement.title");
+---
+
+{
+  active && Content && !popup && (
+    <section class="card announcement" aria-label={t("announcement.title")}>
+      <h2 class="announcement-title">
+        <span class="icon-[lucide--megaphone]" aria-hidden="true" />
+        {heading}
+      </h2>
+      <div class="announcement-body">
+        <Content />
+      </div>
+    </section>
+  )
+}
+
+{
+  active && Content && popup && (
+    <div class="announcement-popup" id="announcement-popup" hidden>
+      <section
+        class="announcement-popup-card"
+        aria-label={t("announcement.title")}
+      >
+        <div class="announcement-popup-head">
+          <h2 class="announcement-title">
+            <span class="icon-[lucide--megaphone]" aria-hidden="true" />
+            {heading}
+          </h2>
+          <button
+            type="button"
+            class="announcement-close"
+            aria-label={t("announcement.close")}
+          >
+            <span class="icon-[lucide--x]" aria-hidden="true" />
+          </button>
+        </div>
+        <div class="announcement-body">
+          <Content />
+        </div>
+      </section>
+      <script is:inline>
+        (() => {
+          const root = document.getElementById("announcement-popup");
+          if (!root) return;
+          if (!matchMedia("(max-width: 760px)").matches) return;
+          const key = "announcement-seen";
+          try {
+            if (sessionStorage.getItem(key) === "1") return;
+            // Remember for the rest of the browser session, so refreshing
+            // does not show the announcement again.
+            sessionStorage.setItem(key, "1");
+          } catch {
+            // Storage unavailable: still show it, just without persistence.
+          }
+          root.hidden = false;
+          requestAnimationFrame(() => root.classList.add("is-open"));
+          root
+            .querySelector(".announcement-close")
+            ?.addEventListener("click", () => {
+              root.classList.remove("is-open");
+              window.setTimeout(() => {
+                root.hidden = true;
+              }, 200);
+            });
+        })();
+      </script>
+    </div>
+  )
+}
+
+<style>
+  .announcement {
+    padding: 16px;
+    border-left: 3px solid var(--accent);
+  }
+  .announcement-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 8px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .announcement-title > span {
+    color: var(--accent);
+    font-size: 17px;
+  }
+  .announcement-body {
+    font-size: 14px;
+    line-height: 1.65;
+  }
+  .announcement-body :global(p) {
+    margin: 0 0 8px;
+  }
+  .announcement-body :global(p:last-child) {
+    margin-bottom: 0;
+  }
+  .announcement-body :global(ul),
+  .announcement-body :global(ol) {
+    padding-left: 1.3em;
+    margin: 8px 0;
+  }
+  .announcement-body :global(ul) {
+    list-style-type: disc;
+  }
+  .announcement-body :global(ol) {
+    list-style-type: decimal;
+  }
+  .announcement-body :global(li) {
+    margin: 3px 0;
+  }
+  .announcement-body :global(a) {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .announcement-body :global(strong) {
+    font-weight: 600;
+  }
+  .announcement-body :global(code) {
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--surface);
+    font-size: 0.9em;
+  }
+
+  .announcement-popup {
+    display: none;
+  }
+  .announcement-popup-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .announcement-popup-head .announcement-title {
+    margin: 0;
+  }
+  .announcement-close {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 16px;
+  }
+  .announcement-close:hover {
+    color: var(--text);
+    background: var(--surface);
+  }
+  @media (max-width: 760px) {
+    .announcement-popup {
+      display: block;
+      position: fixed;
+      top: 56px;
+      left: 0;
+      right: 0;
+      /* Below the header so the mobile menu still opens above it. */
+      z-index: 39;
+      padding: 10px 12px 0;
+      opacity: 0;
+      transform: translateY(-10px);
+      transition:
+        opacity 0.2s ease,
+        transform 0.2s ease;
+      pointer-events: none;
+    }
+    .announcement-popup.is-open {
+      opacity: 1;
+      transform: none;
+      pointer-events: auto;
+    }
+    .announcement-popup[hidden] {
+      display: none !important;
+    }
+    .announcement-popup-card {
+      max-height: 60vh;
+      overflow: auto;
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      border-top: 3px solid var(--accent);
+      border-radius: 0 0 var(--radius) var(--radius);
+      background: var(--card);
+      box-shadow: var(--shadow-lg);
+    }
+  }
+</style>

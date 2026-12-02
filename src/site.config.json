@@ -1,32 +1,40 @@
 {
   "site": {
-    "name": "Grimorio",
-    "logoText": "Grimorio",
+    "name": "Eason",
+    "logoText": "Eason",
     "favicon": "/favicon.ico",
     "keywords": {
-      "es": [
-        "Grimorio",
-        "plantilla Astro",
-        "blog de seguridad",
-        "seguridad ofensiva",
+      "zh": [
+        "Eason",
+        "Astro 主题",
+        "安全博客",
+        "攻防安全",
         "Hack The Box"
       ],
       "en": [
-        "Grimorio",
+        "Eason",
         "Astro theme",
         "security blog",
         "offensive security",
+        "Hack The Box"
+      ],
+      "es": [
+        "Eason",
+        "plantilla Astro",
+        "blog de seguridad",
+        "seguridad ofensiva",
         "Hack The Box"
       ]
     }
   },
   "author": {
     "name": {
-      "es": "Grimorio",
-      "en": "Grimorio"
+      "zh": "伊森",
+      "en": "Eason",
+      "es": "Eason"
     },
     "handle": "Grimorio",
-    "github": "https://github.com/sud0pls/Grimorio-astro"
+    "github": "https://github.com/QuasarMind-byte"
   },
   "navigation": [
     {
@@ -61,7 +69,26 @@
     }
   ],
   "text": {
-    "es": {},
-    "en": {}
+    "zh": {},
+    "en": {},
+    "es": {}
+  },
+  "comments": {
+    "giscus": {
+      "repo": "",
+      "repoId": "",
+      "category": "Comments",
+      "categoryId": ""
+    }
+  },
+  "analytics": {
+    "provider": "true",
+    "umami": {
+      "src": "",
+      "websiteId": ""
+    },
+    "googleAnalytics": {
+      "measurementId": ""
+    }
   }
 }

@@ -1,7 +1,8 @@
 ---
-import { getLanguageFromPath, useTranslations } from "../i18n";
+import { getLanguageFromPath, localizePath, useTranslations } from "../i18n";
 import BaseLayout from "../layouts/BaseLayout.astro";
-const t = useTranslations(getLanguageFromPath(Astro.url.pathname));
+const lang = getLanguageFromPath(Astro.url.pathname);
+const t = useTranslations(lang);
 ---
 
 <BaseLayout title={t("error.title")} heroTitle={t("error.heroTitle")} noindex>
@@ -10,10 +11,10 @@ const t = useTranslations(getLanguageFromPath(Astro.url.pathname));
       <span class="missing-number">404</span>
       <h2>{t("error.heading")}</h2>
       <p>{t("error.description")}</p>
-      <a href="/" class="btn">
+      <a href={localizePath(lang, "/")} class="btn">
         {t("error.home")}
       </a>
-      <a href="/posts/" class="btn secondary">
+      <a href={localizePath(lang, "/posts/")} class="btn secondary">
         {t("error.posts")}
       </a>
     </div>

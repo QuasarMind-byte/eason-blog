@@ -1,8 +1,9 @@
 ---
 import { getLanguageFromPath, localizePath, useTranslations } from "../../i18n";
 import PersonalCard from "./PersonalCard.vue";
+import Announcement from "./Announcement.astro";
 import { getAvatar } from "../../lib/avatar";
-import { categories, getTags, type PostSummary } from "../../lib/posts";
+import { categories, type PostSummary } from "../../lib/posts";
 import { categoryLabel } from "../../data/post-options";
 interface Props {
   posts: PostSummary[];
@@ -11,11 +12,11 @@ const { posts } = Astro.props;
 const lang = getLanguageFromPath(Astro.url.pathname);
 const t = useTranslations(lang);
 const postsPath = localizePath(lang, "/posts/");
-const tags = getTags(posts);
 ---
 
 <aside class="left-sidebar" aria-label={t("sidebar.profile")}>
   <PersonalCard posts={posts} lang={lang} avatar={await getAvatar(64)} />
+  <Announcement />
   <section class="card panel category-panel">
     <h2 class="panel-title">
       <span class="icon-[lucide--folder]" aria-hidden="true"></span>
@@ -41,19 +42,6 @@ const tags = getTags(posts);
         </span>
       </a>
     ))}
-  </section>
-  <section class="card panel" id="tags">
-    <h2 class="panel-title">
-      <span class="icon-[lucide--hash]" aria-hidden="true"></span>
-      {t("sidebar.tags")}
-    </h2>
-    <div class="tag-cloud">
-      {tags.map((tag) => (
-        <a class="chip" href={`${postsPath}?tag=${encodeURIComponent(tag)}`}>
-          {tag}
-        </a>
-      ))}
-    </div>
   </section>
 </aside>
 <style>
@@ -82,10 +70,5 @@ const tags = getTags(posts);
   .category-count {
     font-size: 14px;
     color: var(--muted);
-  }
-  .tag-cloud {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
   }
 </style>

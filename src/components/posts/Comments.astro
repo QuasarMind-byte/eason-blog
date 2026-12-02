@@ -1,0 +1,112 @@
+---
+import settings from "../../site.config.json" with { type: "json" };
+import {
+  getLanguageFromPath,
+  useTranslations,
+  type Language,
+} from "../../i18n";
+
+const lang = getLanguageFromPath(Astro.url.pathname);
+const t = useTranslations(lang);
+const giscus = settings.comments.giscus;
+// Comments only render once a Giscus repository is configured.
+const enabled = Boolean(giscus.repo && giscus.repoId);
+const giscusLang: Record<Language, string> = {
+  zh: "zh-CN",
+  en: "en",
+  es: "es",
+};
+---
+
+{
+  enabled && (
+    <section class="comments card" aria-label={t("comments.title")}>
+      <h2 class="comments-title">
+        <span class="icon-[lucide--message-circle]" aria-hidden="true" />
+        {t("comments.title")}
+      </h2>
+      <div class="giscus" />
+      <script
+        is:inline
+        define:vars={{
+          repo: giscus.repo,
+          repoId: giscus.repoId,
+          category: giscus.category,
+          categoryId: giscus.categoryId,
+          lang: giscusLang[lang],
+        }}
+      >
+        (() => {
+          const mount = document.querySelector(".giscus");
+          if (!mount) return;
+          const script = document.createElement("script");
+          script.src = "https://giscus.app/client.js";
+          script.async = true;
+          script.crossOrigin = "anonymous";
+          const attributes = {
+            "data-repo": repo,
+            "data-repo-id": repoId,
+            "data-category": category,
+            "data-category-id": categoryId,
+            "data-mapping": "pathname",
+            "data-strict": "0",
+            "data-reactions-enabled": "1",
+            "data-emit-metadata": "0",
+            "data-input-position": "bottom",
+            "data-theme": document.documentElement.classList.contains("dark")
+              ? "dark"
+              : "light",
+            "data-lang": lang,
+            "data-loading": "lazy",
+          };
+          for (const [key, value] of Object.entries(attributes)) {
+            if (value) script.setAttribute(key, value);
+          }
+          mount.append(script);
+          // Keep the embedded comments in sync with the site theme.
+          const syncTheme = () => {
+            const frame = document.querySelector("iframe.giscus-frame");
+            frame?.contentWindow?.postMessage(
+              {
+                giscus: {
+                  setConfig: {
+                    theme: document.documentElement.classList.contains("dark")
+                      ? "dark"
+                      : "light",
+                  },
+                },
+              },
+              "https://giscus.app",
+            );
+          };
+          new MutationObserver(syncTheme).observe(document.documentElement, {
+            attributes: true,
+            attributeFilter: ["class"],
+          });
+        })();
+      </script>
+    </section>
+  )
+}
+
+<style>
+  .comments {
+    margin-top: 28px;
+    padding: 24px 32px;
+  }
+  .comments-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 16px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+    font-size: 18px;
+    font-weight: 600;
+  }
+  @media (max-width: 760px) {
+    .comments {
+      padding: 20px 16px;
+    }
+  }
+</style>

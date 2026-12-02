@@ -5,7 +5,7 @@ import {
   localizePath,
   useTranslations,
 } from "../../i18n";
-import type { PostSummary } from "../../lib/posts";
+import { getTags, type PostSummary } from "../../lib/posts";
 interface Props {
   posts: PostSummary[];
 }
@@ -14,6 +14,7 @@ const lang = getLanguageFromPath(Astro.url.pathname);
 const t = useTranslations(lang);
 const postsPath = localizePath(lang, "/posts/");
 const months = [...new Set(posts.map((p) => p.date.slice(0, 7)))];
+const tags = getTags(posts);
 ---
 
 <aside class="right-sidebar" aria-label={t("sidebar.activity")}>
@@ -50,6 +51,19 @@ const months = [...new Set(posts.map((p) => p.date.slice(0, 7)))];
         </span>
       </a>
     ))}
+  </section>
+  <section class="card panel tags-panel" id="tags">
+    <h2 class="panel-title">
+      <span class="icon-[lucide--hash]" aria-hidden="true"></span>
+      {t("sidebar.tags")}
+    </h2>
+    <div class="tag-cloud">
+      {tags.map((tag) => (
+        <a class="chip" href={`${postsPath}?tag=${encodeURIComponent(tag)}`}>
+          {tag}
+        </a>
+      ))}
+    </div>
   </section>
 </aside>
 <style>
@@ -89,5 +103,11 @@ const months = [...new Set(posts.map((p) => p.date.slice(0, 7)))];
   }
   .archive-panel > a:hover {
     color: var(--accent);
+  }
+  .tag-cloud {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
   }
 </style>

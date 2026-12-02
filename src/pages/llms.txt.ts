@@ -1,13 +1,19 @@
 import type { APIRoute } from "astro";
 import { getPersonalInfo, getSiteInfo } from "../config";
 import { categoryLabel } from "../data/post-options";
-import { languages, localizePath, translate } from "../i18n";
+import {
+  defaultLanguage,
+  languages,
+  localizePath,
+  translate,
+} from "../i18n";
 import { getPostId, getPosts } from "../lib/posts";
 
 // Plain-text site summary for AI search engines (https://llmstxt.org).
 export const GET: APIRoute = async ({ site }) => {
   const url = (path: string) => new URL(path, site).href;
-  const siteInfo = getSiteInfo("en");
+  const siteInfo = getSiteInfo(defaultLanguage);
+  const personalInfo = getPersonalInfo(defaultLanguage);
   const sections = await Promise.all(
     languages.map(async (lang) => {
       const posts = (await getPosts(lang)).map(
@@ -28,9 +34,9 @@ export const GET: APIRoute = async ({ site }) => {
   const body = [
     `# ${siteInfo.title}`,
     "",
-    `> ${siteInfo.description} ${translate("es", "site.description")}`,
+    `> ${siteInfo.description}`,
     "",
-    `${getPersonalInfo("en").name} · ${getPersonalInfo("en").role} · ${getPersonalInfo("en").github}`,
+    `${personalInfo.name} · ${personalInfo.role} · ${personalInfo.github}`,
     "",
     sections.join("\n\n"),
     "",

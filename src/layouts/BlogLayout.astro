@@ -2,6 +2,7 @@
 import BaseLayout from "./BaseLayout.astro";
 import LeftSidebar from "../components/home/LeftSidebar.astro";
 import RightSidebar from "../components/home/RightSidebar.astro";
+import Announcement from "../components/home/Announcement.astro";
 import { getPosts, summarize } from "../lib/posts";
 import { getLanguageFromPath } from "../i18n";
 interface Props {
@@ -17,6 +18,7 @@ const posts = (await getPosts(getLanguageFromPath(Astro.url.pathname))).map(
 ---
 
 <BaseLayout {...Astro.props}>
+  <Announcement popup />
   <div class="shell blog-grid">
     <LeftSidebar posts={posts} />
     <div class="page-content">

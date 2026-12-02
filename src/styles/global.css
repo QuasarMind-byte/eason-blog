@@ -17,6 +17,8 @@
   --accent-contrast: #ffffff;
   --line: #dde1e6;
   --line-strong: #c8ced6;
+  --quote-bg: #edf7ee;
+  --quote-line: #7bab7d;
   --shadow: none;
   --shadow-lg: 0 6px 20px #23272e14;
   --radius: 8px;
@@ -34,6 +36,8 @@
   --accent-contrast: #17191c;
   --line: #2e3238;
   --line-strong: #3b4048;
+  --quote-bg: #1e2a21;
+  --quote-line: #5d8a63;
   --shadow: none;
   --shadow-lg: 0 6px 20px #00000059;
   color-scheme: dark;
@@ -149,10 +153,7 @@ button:disabled {
   flex-direction: column;
   gap: 16px;
 }
-.right-sidebar {
-  position: sticky;
-  top: 84px;
-}
+/* The whole page scrolls as one column; sidebars stay in the document flow. */
 .card {
   background: var(--card);
   border: 1px solid var(--line);
@@ -337,12 +338,16 @@ a.chip:hover {
   line-height: 1.8;
   font-size: 17px;
 }
+.prose h1,
 .prose h2,
 .prose h3 {
   font-weight: 600;
   line-height: 1.35;
   margin: 2em 0 0.6em;
   scroll-margin-top: 100px;
+}
+.prose h1 {
+  font-size: 28px;
 }
 .prose h2 {
   font-size: 24px;
@@ -374,9 +379,11 @@ a.chip:hover {
 }
 .prose blockquote {
   margin: 24px 0;
-  padding: 2px 18px;
-  border-left: 3px solid var(--line-strong);
-  color: var(--muted);
+  padding: 12px 18px;
+  border-left: 3px solid var(--quote-line);
+  border-radius: 0 6px 6px 0;
+  background: var(--quote-bg);
+  color: var(--text);
 }
 .prose :not(pre) > code {
   background: var(--surface);

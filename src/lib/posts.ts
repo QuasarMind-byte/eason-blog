@@ -10,6 +10,7 @@ export type PostSummary = {
   category: string;
   tags: string[];
   featured: boolean;
+  carousel: boolean;
   minutes: number;
   // The post's first image, shown on the list card. Empty when it has none.
   cover: string;
@@ -38,11 +39,20 @@ export function summarize(post: CollectionEntry<"posts">): PostSummary {
 function firstImage(body: string): string | undefined {
   return body.match(/!\[[^\]]*\]\(\s*(\S+?)\s*\)/)?.[1];
 }
+// Count Latin words plus CJK characters so reading time and structured-data
+// word counts stay meaningful for Chinese, Japanese, and Korean posts.
+const CJK = /[぀-ヿ㐀-䶿一-鿿가-힯]/g;
 export function countWords(body: string): number {
-  return body.trim().split(/\s+/).filter(Boolean).length;
+  const cjk = body.match(CJK)?.length ?? 0;
+  const latin = body
+    .replace(CJK, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean).length;
+  return cjk + latin;
 }
 function readingMinutes(body: string, lang: string): number {
-  const rate = lang === "es" ? 180 : 200;
+  const rate = lang === "es" ? 180 : lang === "zh" ? 300 : 200;
   return Math.max(1, Math.ceil(countWords(body) / rate));
 }
 export function getPostId(post: CollectionEntry<"posts">): string {
